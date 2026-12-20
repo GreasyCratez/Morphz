@@ -1,0 +1,18 @@
+{
+  "name": "Morphz",
+  "manufacturer": "GreasyCratez",
+  "version": "0.2.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "Mrpz",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/morphz-arm32.so",
+  "file64": "VST/morphz-arm64.so",
+  "description": "Additive morphing synthesizer. Four spectral sources, each 64 partials and 16 noise bands that change over a note, sit at the corners of a square; the puck does not crossfade them, it interpolates their harmonics, partial tunings, noise and timing into hybrids. Motion paths move the puck in time with the MPC. Spectral filter, vowel and formant shaping, two envelopes, LFO, chorus, delay and reverb.",
+  "author": "GreasyCratez",
+  "url": "https://greasy.wtf/cratez",
+  "license": "MIT"
+}

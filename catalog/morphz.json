@@ -1,0 +1,22 @@
+{
+  "id": "morphz",
+  "name": "Morphz",
+  "author": "GreasyCratez",
+  "repo": "GreasyCratez/Morphz",
+  "kind": "instrument",
+  "license": "MIT",
+  "summary": "Additive morphing synth: four spectral sources, each 64 partials and 16 noise bands that change over a note, sit at the corners of a square; the puck interpolates their harmonics, tunings and noise into hybrids. Motion paths, spectral filter, vowel shaping, effects, 32 programs.",
+  "style": "polysynth",
+  "tags": [
+    "additive",
+    "morphing",
+    "spectral",
+    "polyphonic",
+    "pads",
+    "bells",
+    "formant",
+    "ambient"
+  ],
+  "min_os": "3.10.1",
+  "screenshot": "https://raw.githubusercontent.com/GreasyCratez/Morphz/v0.2.0/docs/screenshots/morphz.png"
+}

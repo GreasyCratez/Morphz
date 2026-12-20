@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "morphz",
+  "kind": "instrument",
+  "style": "polysynth",
+  "family": "Synth",
+  "tags": [
+    "additive",
+    "morphing",
+    "spectral",
+    "polyphonic",
+    "pads",
+    "bells",
+    "formant",
+    "ambient"
+  ],
+  "clap": [
+    "instrument",
+    "synthesizer",
+    "stereo"
+  ],
+  "vst3": "Instrument|Synth"
+}

@@ -1,6 +1,6 @@
 // Morphz engine probe: runs the real plugin class with no host.   build/probe [--wav]
 // Checks pitch, that the morph interpolates (not crossfades), every factory program (finite, bounded, audible,
-// balanced left/right, ends after release), the live display's limits, a random-parameter stress run at three sample
+// balanced left/right, ends after release), the endless paths (Drift, Steps), the live display's limits, a random-parameter stress run at three sample
 // rates and block sizes from 1 to 512, and prints how fast it runs. Writes build/levels.txt for tools/bank.py --level.
 #define GC_PLUGIN_ENTRY(X)
 #include "../src/Morphz.cpp"
@@ -15,7 +15,7 @@ static void check(bool ok, const char* label) {
 }
 static Morphz* plugin;
 static float L[512], R[512], *out[] = {L, R};
-static double rate = 44100, spent = 0, bpm = 120;
+static double rate = 44100, spent = 0, bpm = 120, song = -1;   // song: position in beats while playing, -1 = stopped
 static long rendered = 0;
 static std::vector<float> tape;      // interleaved, when recording
 static bool record = false;
@@ -26,6 +26,7 @@ static void block(int n, std::initializer_list<E> events = {}) {
     c.midi = events.begin(); c.numMidiEvents = int(events.size());
     c.sampleRate = rate;
     c.transport.tempoValid = true; c.transport.bpm = bpm;
+    if (song >= 0) { c.transport.playing = c.transport.ppqValid = true; c.transport.ppqPos = song; song += n * bpm / (60 * rate); }
     auto start = Clock::now();
     plugin->process(c);
     spent += std::chrono::duration<double>(Clock::now() - start).count();
@@ -153,6 +154,90 @@ static void display() {
     for (int b = 0; b < kBars; b++) check(plugin->get(kbar1 + b) == 0, "bars rest at zero in silence");
 }
 
+// ---- Drift and Steps with Path Start = Free: the cycles are not all alike, so the phase has to count them ----------
+// Everything is read off the live light (Live X / Live Y), so this covers the whole way from the transport to the puck.
+static void pathNote(int path, int sync, float hz) {
+    fresh(programCalled("Clean Slate"));
+    for (int j : {kmodelA, kmodelB, kmodelC, kmodelD}) setp(j, 3);      // four alike: the bars rest, the light reports often
+    setp(kmx, 50); setp(kmy, 50); setp(kpsize, 100); setp(kprotate, 0); setp(kptrig, 0);
+    setp(kpath, float(path)); setp(kpsync, float(sync)); setp(kprate, hz);
+    block(128, {E::noteOn(0, 60, 100)});
+}
+static void run(double seconds) { for (long n = std::lround(seconds * rate / 128); n > 0; n--) block(128); }
+// the furthest the light goes from one report to the next (about 1/15 s apart)
+static float furthest(double seconds) {
+    float x = plugin->get(klivex), y = plugin->get(klivey), most = 0;
+    for (long n = std::lround(seconds * rate / 128); n > 0; n--) {
+        block(128);
+        float a = plugin->get(klivex), b = plugin->get(klivey);
+        most = std::max(most, std::max(std::fabs(a - x), std::fabs(b - y)));
+        x = a; y = b;
+    }
+    return most;
+}
+// one letter a quarter cycle, read late in the quarter; starts at a cycle boundary, `quarter` seconds long each
+static std::string corners(int cycles, double quarter) {
+    std::string s;
+    for (int i = 0; i < 4 * cycles; i++) {
+        run(0.7 * quarter);
+        float x = plugin->get(klivex), y = plugin->get(klivey);
+        check(std::fabs(x - 0.5f) > 0.4f && std::fabs(y - 0.5f) > 0.4f, "Steps stands in a corner");
+        s += y > 0.5f ? (x > 0.5f ? 'B' : 'A') : (x > 0.5f ? 'D' : 'C');
+        run(0.3 * quarter);
+    }
+    return s;
+}
+static int orders(const std::string& s) {       // how many different cycles there are in it
+    std::vector<std::string> seen;
+    for (size_t i = 0; i + 4 <= s.size(); i += 4)
+        if (std::find(seen.begin(), seen.end(), s.substr(i, 4)) == seen.end()) seen.push_back(s.substr(i, 4));
+    return int(seen.size());
+}
+static void endlessPaths() {
+    const int kDriftPath = 8, kStepsPath = 9, kOneBar = 4;
+    // Drift: a jump at a cycle boundary is 0.85 of the square; between reports it wanders 0.1 at the most here
+    pathNote(kDriftPath, 0, 0.1f);
+    run(2.5);
+    float freeStep = furthest(50);                              // five boundaries
+    bpm = 40; song = 0;                                         // one bar = 6 s
+    pathNote(kDriftPath, kOneBar, 1);
+    run(2.5);
+    float syncStep = furthest(30);
+    song = 4 * 998.0;                                           // and where the counter starts over
+    pathNote(kDriftPath, kOneBar, 1);
+    run(2.5);
+    float wrapStep = furthest(30);
+    bpm = 120; song = -1;
+    pathNote(kDriftPath, 0, 8);
+    run(998.5 / 8);
+    setp(kprate, 0.1f);
+    run(1);
+    float freeWrapStep = furthest(40);
+    std::printf("drift: largest step of the light %.3f free, %.3f synced, %.3f / %.3f where the counter starts over\n",
+                freeStep, syncStep, freeWrapStep, wrapStep);
+    check(freeStep < 0.15f, "Drift is continuous over a cycle boundary");
+    check(syncStep < 0.15f, "Drift is continuous over a cycle boundary, synced to the song");
+    check(wrapStep < 0.15f && freeWrapStep < 0.15f, "Drift is continuous where the counter starts over");
+
+    // Steps: other corners in other cycles, and the same ones again at the same place in the song
+    pathNote(kStepsPath, 0, 0.2f);
+    run(5 - 128 / rate);                                        // the display is quiet for 2 s: begin at cycle 1
+    std::string freeRun = corners(8, 1.25);
+    bpm = 40; song = 0;
+    pathNote(kStepsPath, kOneBar, 1);
+    run(6 - 128 / rate);
+    std::string synced = corners(8, 1.5);
+    song = 4 * 3.0;
+    pathNote(kStepsPath, kOneBar, 1);
+    run(6 - 128 / rate);
+    std::string later = corners(5, 1.5);
+    bpm = 120; song = -1;
+    std::printf("steps: free %s (%d orders in 8 cycles), synced %s (%d)\n", freeRun.c_str(), orders(freeRun), synced.c_str(), orders(synced));
+    check(orders(freeRun) >= 4, "Steps visits a different order in later cycles");
+    check(orders(synced) >= 4, "Steps visits a different order in later cycles, synced to the song");
+    check(later == synced.substr(12), "Steps follows the song position");
+}
+
 static void stress() {
     uint32_t r = 22222;
     auto rnd = [&] { r = r * 1664525u + 1013904223u; return (r >> 8) * (1.0f / 16777216.0f); };
@@ -249,6 +334,7 @@ int main(int argc, char** argv) {
     pitchAndMorph();
     programs(wavs);
     display();
+    endlessPaths();
     retrigger();
     stress();
     speed();

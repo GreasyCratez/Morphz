@@ -48,7 +48,7 @@ struct Ctl {
     float sr = 44100, gain = 0.5f;
     float x = 0.5f, y = 0.5f, size = 0, rot = 0, pathInc = 0; // pathInc: cycles per tick
     int path = 0, trig = 0;
-    float globalPhase = 0;
+    float globalPhase = 0;                                    // 0 .. 1; Drift and Steps: 0 .. kCycleWrap
     float bright = 0, formant = 0, speed = 1;
     int model[4] = {0, 0, 0, 0};
     float level[4] = {1, 1, 1, 1}, tune[4] = {1, 1, 1, 1}, tone[4] = {0, 0, 0, 0};
@@ -66,6 +66,12 @@ struct Ctl {
 struct Controls { float bend = 0, wheel = 0, pressure = 0; bool pedal = false; };
 
 inline float envCoef(float ms, float sr) { return 1.0f - std::exp(-float(TICK) / (sr * 0.001f * ms * 0.35f)); }
+
+// Drift and Steps are not the same in every cycle: they need a phase that goes on counting (0 .. kCycleWrap), where the
+// closed paths only need the place in the cycle. 1000 is even and a whole number of turns for each of Drift's
+// sines, so Drift is continuous where the counter starts over as well.
+constexpr int kCycleWrap = 1000;
+inline bool endlessPath(int path) { return path == 8 || path == 9; }
 
 inline void pathPoint(int path, float ph, float& px, float& py) {
     float s = fastSin(ph), c = fastSin(ph + 0.25f);

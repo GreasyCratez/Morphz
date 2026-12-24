@@ -35,7 +35,8 @@ class Morphz : public mpc::Plugin {
     Voice voice[MAXV];
     Controls ctrl[16]{};
     std::atomic<bool> clear{true};
-    float sr = 44100, lastPitch = -1, volume = 0, freePhase = 0;
+    float sr = 44100, lastPitch = -1, volume = 0;
+    float freePhase = 0, freeCycle = 0;               // Path Start = Free: the place in the cycle, and which cycle
     unsigned sequence = 0;
     int stack[16]{}, stackCh[16]{}, stackN = 0;       // held notes, for Mono and Legato
     // live display
@@ -49,7 +50,7 @@ class Morphz : public mpc::Plugin {
         i.vendor = "GreasyCratez";
         i.isInstrument = true;
         i.uniqueId = MPC_FOURCC('M', 'r', 'p', 'z');
-        i.version = 10;
+        i.version = 2010;                               // 0.2.1
         i.numInputs = 0;
         i.numOutputs = 2;
         i.tailSamples = 441000;
@@ -87,12 +88,16 @@ class Morphz : public mpc::Plugin {
         c.pathInc = hz * TICK / sr;
         if (sync > 0 && ctx.transport.playing && ctx.transport.ppqValid) {
             double cyc = ctx.transport.ppqPos / beats[sync];
-            freePhase = float(cyc - std::floor(cyc));
+            double whole = std::floor(cyc);
+            freePhase = float(cyc - whole);
+            freeCycle = float(whole - kCycleWrap * std::floor(whole / kCycleWrap));
         } else {
             freePhase += hz * ctx.numFrames / sr;
-            freePhase -= std::floor(freePhase);
+            float whole = std::floor(freePhase);
+            freePhase -= whole;
+            freeCycle = std::fmod(freeCycle + whole, float(kCycleWrap));
         }
-        c.globalPhase = freePhase;
+        c.globalPhase = endlessPath(c.path) ? freeCycle + freePhase : freePhase;
         c.bright = p[kbright] * 0.01f; c.formant = p[kformant]; c.speed = 1.0f / p[ktime];
         for (int s = 0; s < 4; s++) {
             c.model[s] = std::min(NM - 1, std::max(0, int(p[kmodelA + 4 * s] + 0.5f)));
@@ -288,7 +293,7 @@ class Morphz : public mpc::Plugin {
             fx.clear();
             for (auto& v : voice) v.kill();
             for (auto& k : ctrl) k = Controls{};
-            stackN = 0; sequence = 0; lastPitch = -1; freePhase = 0; volume = 0;
+            stackN = 0; sequence = 0; lastPitch = -1; freePhase = freeCycle = 0; volume = 0;
             std::fill(shown, shown + kLive, -1);
             std::fill(barLevel, barLevel + kBars, 0.0f);
             liveQuiet = int(2 * sr);

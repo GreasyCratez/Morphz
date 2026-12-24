@@ -5,7 +5,7 @@ Q-Link column each parameter is on, and src/mz_params.h for the engine. tools/ma
 """
 import json, pathlib
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 DESCRIPTION = ("Additive morphing synthesizer. Four spectral sources, each 64 partials and 16 noise bands that change "
                "over a note, sit at the corners of a square; the puck does not crossfade them, it interpolates their "
                "harmonics, partial tunings, noise and timing into hybrids. Motion paths move the puck in time with the "

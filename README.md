@@ -1,8 +1,8 @@
-# GreasyCratez Morphz 0.2.0
+# GreasyCratez Morphz 0.2.1
 
 ![Morphz](docs/screenshots/morphz.png)
 
-Standalone instrument • own skin • standard MIDI • 20 December 2026
+Standalone instrument • own skin • standard MIDI • 23 December 2026
 
 An additive morphing synthesizer for Akai MPC standalones. Four sources sit at the corners of a square. The puck does not crossfade them: every note is 64 sine
 partials and 16 bands of noise, and the puck interpolates the level of each partial, the tuning of each partial, the
@@ -11,9 +11,10 @@ is one instrument whose partials are part way from a bell's tuning to a voice's.
 
 ## Status (honest)
 
-- **Tested on an MPC Key 61 (MPC OS 3.11.0.12) on 2026-12-20 with 0.2.0** (`tested.json`). Not tried on a 64-bit (Gen2)
+- **0.2.1 was tested on an MPC Key 61 (MPC OS 3.11.0.12)** (`tested.json`). Not tried on a 64-bit (Gen2)
   MPC or in the MPC desktop software.
-- **Built and tested on the PC** (2026-12-19): engine probe (pitch, the morph, every program, display limits,
+- **Built and tested on the PC** (0.2.1 on 2026-12-22): engine probe (pitch, the morph, every program, the Drift and
+  Steps paths over many cycles, display limits,
   stress at 44.1 / 48 / 96 kHz), SDK validator 0 errors / 0 warnings, host simulator 19 passed / 0 warnings / 0
   failures, preset report PASS, native + arm32 + arm64 builds, desktop snapshot of all six pages.
 - The programs were levelled by measurement (loudness, peaks, left/right balance, spectrograms).
@@ -54,7 +55,7 @@ Cutoff / Peak / Filter Env / Drift, Attack / Release / Reverb / Chorus.
 ## What the controls do
 
 - **Path** moves the puck by itself: Circle, Eight, Corners, Diagonal, Sweep X, Sweep Y, Spiral, Drift (never quite
-  repeats), Steps (jumps to a corner four times a cycle). **Size** is how far, **Rate** how fast; **Sync** locks a
+  repeats), Steps (jumps to a corner four times a cycle, in another order each cycle). **Size** is how far, **Rate** how fast; **Sync** locks a
   cycle to 8 bars … 1/16 of the MPC's tempo; **Turn** rotates the shape. **Start**: Free = one path for all notes,
   Note = every note starts its own, Once = it runs one time and stays.
 - **Time** stretches how fast every source moves through its own life (attack, bloom, decay, the slow swing of the
@@ -94,6 +95,12 @@ only needed when the panel itself changes). The sound, parameters, programs and 
 
 ## Changes
 
+- **0.2.1**: fixes the **Drift** and **Steps** paths when Path Start is Free (the default). Drift jumped once a cycle
+  instead of wandering on, and Steps went round the same four corners for ever; now Drift runs on smoothly and Steps takes
+  another order each cycle, free-running and synced. Synced to a playing song, the same bar always gets the same moves.
+  **Projects that use Drift or Steps with Start = Free will move differently from before**, and so will the programs
+  Glass Cathedral, Metal Sky, Warm Blanket, Mallet Garden and Step Shards. The other paths, Start = Note and Once, and
+  the other 27 programs sound exactly as in 0.2.0. Parameters and programs are unchanged.
 - **0.2.0**: first public release. The skin: a midnight-blue panel between honey-maple cheeks, black knobs with satin
   aluminium caps, ice-blue glass read-outs, a square glass light table on MORPH with a jewel lamp for each source, and
   the Greasy.wtf mark. 97 parameters, 32 programs, six pages.
